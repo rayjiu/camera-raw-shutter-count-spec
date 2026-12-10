@@ -300,9 +300,11 @@ export function inspectBuffer(input) {
     }
   }
 
-  // 6. Sony MakerNote (raw IFD at mnOff, offsets relative to outer TIFF header)
+  // 6. Sony MakerNote (raw IFD at mnOff for .ARW, or after 12-byte "SONY DSC " header)
   if (/SONY/i.test(make)) {
-    const mnIfd = readIfdEntries(view, bytes, tiffBase, mnOff - tiffBase, littleEndian);
+    const hasSonyHeader = readAscii(bytes, mnOff, 9) === 'SONY DSC';
+    const sonyIfdOff = (hasSonyHeader ? mnOff + 12 : mnOff) - tiffBase;
+    const mnIfd = readIfdEntries(view, bytes, tiffBase, sonyIfdOff, littleEndian);
     const tag9050 = mnIfd.get(0x9050);
     if (tag9050 && tag9050.byteLen >= 0x3e) {
       const decrypted = decryptSony9050(
@@ -341,8 +343,13 @@ export function inspectFile(filePath) {
     const stat = fs.fstatSync(fd);
     const readLen = Math.min(stat.size, MAX_HEADER_BYTES);
     const buf = Buffer.allocUnsafe(readLen);
-    fs.readSync(fd, buf, 0, readLen, 0);
-    return inspectBuffer(buf);
+    let totalRead = 0;
+    while (totalRead < readLen) {
+      const n = fs.readSync(fd, buf, totalRead, readLen - totalRead, totalRead);
+      if (n <= 0) break;
+      totalRead += n;
+    }
+    return inspectBuffer(totalRead === readLen ? buf : buf.subarray(0, totalRead));
   } finally {
     fs.closeSync(fd);
   }
@@ -360,8 +367,16 @@ Inspects the first 2 MB binary header of local RAW/JPEG files for shutter count 
 ${WASM_HINT}`);
 }
 
-const isMain =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+let isMain = false;
+if (process.argv[1]) {
+  try {
+    isMain =
+      fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    isMain =
+      path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+  }
+}
 
 if (isMain) {
   const args = process.argv.slice(2);

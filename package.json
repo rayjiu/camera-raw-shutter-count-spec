@@ -1,0 +1,38 @@
+{
+  "name": "camera-raw-shutter-count-spec",
+  "version": "1.0.0",
+  "description": "Byte-level EXIF/MakerNote binary specification, open hardware shutter-life dataset, and zero-dependency Node.js CLI for inspecting camera shutter counts.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://shutterverify.com",
+  "bin": {
+    "shutter-inspect": "./bin/shutter-inspect.mjs"
+  },
+  "exports": {
+    ".": "./bin/shutter-inspect.mjs",
+    "./data/camera-shutter-ratings.json": "./data/camera-shutter-ratings.json"
+  },
+  "scripts": {
+    "test": "node --test tests/spec.test.mjs",
+    "inspect": "node bin/shutter-inspect.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "camera",
+    "photography",
+    "exif",
+    "raw",
+    "tiff",
+    "makernote",
+    "shutter-count",
+    "sony-alpha",
+    "nikon",
+    "fujifilm",
+    "canon",
+    "pentax",
+    "ricoh"
+  ],
+  "dependencies": {}
+}

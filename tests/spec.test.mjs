@@ -360,3 +360,37 @@ test('Validates data/camera-shutter-ratings.json strict hardware-only schema', (
     assert.ok(allowedMethods.has(cam.readoutMethod), `Invalid readoutMethod: ${cam.readoutMethod}`);
   }
 });
+
+test('Browser entry (src/index.mjs) has zero node:* imports and supports inspectBlob()', async () => {
+  const browserIndexSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'index.mjs'), 'utf8');
+  assert.equal(
+    /from\s+['"]node:/.test(browserIndexSrc),
+    false,
+    'Browser entry src/index.mjs must not import node:* built-ins'
+  );
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, 'src', 'index.d.ts')));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, 'src', 'node.d.ts')));
+
+  const browserMod = await import('../src/index.mjs');
+  const mn = Buffer.alloc(40);
+  mn.write('Nikon\0', 0, 'ascii');
+  mn.set([0x02, 0x10, 0x00, 0x00], 6);
+  mn.write('II', 10, 'ascii');
+  mn.writeUInt16LE(42, 12);
+  mn.writeUInt32LE(8, 14);
+  mn.writeUInt16LE(1, 18);
+  mn.writeUInt16LE(0x00a7, 20);
+  mn.writeUInt16LE(4, 22);
+  mn.writeUInt32LE(1, 24);
+  mn.writeUInt32LE(7777, 28);
+
+  const { buffer: nef } = buildSyntheticTiff({
+    make: 'NIKON CORPORATION',
+    model: 'NIKON Z 8',
+    makerNoteBytes: mn,
+  });
+
+  const blobRes = await browserMod.inspectBlob(new Blob([nef]));
+  assert.equal(blobRes.status, 'ok');
+  assert.equal(blobRes.shutterCount, 7777);
+});

@@ -1,17 +1,59 @@
 {
   "name": "camera-raw-shutter-count-spec",
   "version": "1.0.0",
-  "description": "Byte-level EXIF/MakerNote binary specification, open hardware shutter-life dataset, and zero-dependency Node.js CLI for inspecting camera shutter counts.",
+  "description": "Isomorphic (Browser & Node.js) zero-dependency EXIF/MakerNote camera shutter count parser, byte-level binary specification, and open hardware shutter-life dataset.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://shutterverify.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rayjiu/camera-raw-shutter-count-spec.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rayjiu/camera-raw-shutter-count-spec/issues"
+  },
+  "main": "./src/node.mjs",
+  "module": "./src/index.mjs",
+  "types": "./src/index.d.ts",
   "bin": {
+    "camera-raw-shutter-count-spec": "./bin/shutter-inspect.mjs",
     "shutter-inspect": "./bin/shutter-inspect.mjs"
   },
   "exports": {
-    ".": "./bin/shutter-inspect.mjs",
+    ".": {
+      "browser": {
+        "types": "./src/index.d.ts",
+        "default": "./src/index.mjs"
+      },
+      "worker": {
+        "types": "./src/index.d.ts",
+        "default": "./src/index.mjs"
+      },
+      "node": {
+        "types": "./src/node.d.ts",
+        "default": "./src/node.mjs"
+      },
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./browser": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./node": {
+      "types": "./src/node.d.ts",
+      "default": "./src/node.mjs"
+    },
     "./data/camera-shutter-ratings.json": "./data/camera-shutter-ratings.json"
   },
+  "files": [
+    "src/",
+    "bin/",
+    "data/",
+    "docs/",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "node --test tests/spec.test.mjs",
     "inspect": "node bin/shutter-inspect.mjs"
@@ -32,7 +74,9 @@
     "fujifilm",
     "canon",
     "pentax",
-    "ricoh"
+    "ricoh",
+    "browser",
+    "typescript"
   ],
   "dependencies": {}
 }

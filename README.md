@@ -138,9 +138,40 @@ A common pitfall in naive EXIF scripts is reading standard EXIF **`ImageNumber` 
 
 ---
 
-## Open Dataset & Zero-Dependency CLI
+## Programmatic API (Browser / TypeScript / Node.js) & CLI
 
-### Hardware Shutter-Life Dataset
+Zero runtime dependencies, full TypeScript definitions (`.d.ts`), and conditional ESM exports so browser bundlers (Vite, Next.js, Astro, Webpack) never pull in `node:fs`.
+
+```bash
+npm install camera-raw-shutter-count-spec
+```
+
+### 1. Browser / Web Worker (`File` or `Uint8Array`)
+
+```ts
+import { inspectBlob, inspectBuffer } from 'camera-raw-shutter-count-spec';
+
+// Reads only the first 2 MB header slice of a 70 MB RAW file locally in browser memory
+const result = await inspectBlob(fileInput.files[0]);
+
+if (result.status === 'ok') {
+  console.log(`${result.make} ${result.model}: ${result.shutterCount} actuations (${result.tag})`);
+}
+```
+
+### 2. Node.js / Bun (`inspectFile` + Open Hardware Dataset)
+
+```ts
+import { inspectFile } from 'camera-raw-shutter-count-spec';
+import ratings from 'camera-raw-shutter-count-spec/data/camera-shutter-ratings.json' with { type: 'json' };
+
+const result = inspectFile('./DSC01234.ARW');
+if (result.status === 'ok') {
+  console.log(result.shutterCount);
+}
+```
+
+### 3. Hardware Shutter-Life Dataset
 
 [`data/camera-shutter-ratings.json`](./data/camera-shutter-ratings.json) contains **62** mainstream mirrorless and DSLR bodies with pure hardware and format metadata:
 
@@ -148,19 +179,19 @@ A common pitfall in naive EXIF scripts is reading standard EXIF **`ImageNumber` 
 - `ratedShutterLife` (manufacturer-rated actuations or `null` for electronic-only / unrated leaf-shutter bodies)
 - `shutterType`, `rawFormats`, `embedsShutterCountInFile`, `readoutMethod`
 
-### CLI Usage (Node.js >= 18, Zero Dependencies)
+### 4. CLI Usage (Node.js >= 18, Zero Install via `npx`)
 
 The reference CLI reads only the **first 2 MB** header slice of a local file:
 
 ```bash
-# Inspect a local RAW or JPEG file
-node bin/shutter-inspect.mjs /path/to/DSC01234.ARW
+# Run directly via npx without installing
+npx camera-raw-shutter-count-spec /path/to/DSC01234.ARW
 
 # Output machine-readable JSON
-node bin/shutter-inspect.mjs --json /path/to/DSC_0042.NEF
+npx camera-raw-shutter-count-spec --json /path/to/DSC_0042.NEF
 
-# Or run via npx from a local clone
-npx . /path/to/DSCF0100.RAF
+# Or run from a local clone
+node bin/shutter-inspect.mjs /path/to/DSCF0100.RAF
 ```
 
 For complex ISOBMFF `.CR3` containers, full ExifTool WebAssembly decoding, and visual lifespan grading directly in your browser (zero bytes uploaded), use **[shutterverify.com](https://shutterverify.com)**.

@@ -117,11 +117,14 @@ function findExifTiffInJpeg(view, bytes, startOffset = 0) {
 
 function getSony9050Offset(model) {
   const m = (model || '').toUpperCase();
+  if (/^ILCE-9M3$/.test(m)) {
+    return { offset: null, layout: 'electronic-only' };
+  }
   if (/^(ILCE-7|ILCE-7M2|ILCE-7R|ILCE-7S|ILCE-6000|SLT-A99V)$/.test(m)) {
     return { offset: 0x0032, layout: 'Tag9050a' };
   }
   if (/^(ILCE-7M4|ILCE-7RM5|ILCE-6700|ILCE-7CM2|ILCE-7CR)$/.test(m)) {
-    return { offset: 0x000a, layout: 'Tag9050d' };
+    return { offset: 0x003a, layout: 'Tag9050d' };
   }
   return { offset: 0x003a, layout: 'Tag9050b/c' };
 }
@@ -312,6 +315,16 @@ export function inspectBuffer(input) {
       );
       const dView = new DataView(decrypted.buffer, decrypted.byteOffset, decrypted.byteLength);
       const { offset, layout } = getSony9050Offset(model);
+      if (offset === null) {
+        return {
+          status: 'no-mechanical-shutter',
+          brand: 'Sony',
+          container,
+          make,
+          model,
+          message: 'Global-shutter electronic-only body (no mechanical shutter counter).',
+        };
+      }
       if (offset + 4 <= decrypted.length) {
         const shutterCount = dView.getUint32(offset, true);
         return {

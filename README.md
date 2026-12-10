@@ -95,11 +95,11 @@ export function decryptSony9050(encrypted: Uint8Array): Uint8Array {
 
 The Little-Endian `uint32` shutter counter sits at different byte offsets depending on the camera generation:
 
-| Layout | Byte Offset | Representative Bodies |
-| --- | --- | --- |
-| **`Tag9050a`** | `0x0032` (50) | `ILCE-7`, `ILCE-7M2`, `ILCE-7R`, `ILCE-7S`, `ILCE-6000`, `SLT-A99V` |
-| **`Tag9050b` / `c`** | `0x003A` (58) | `ILCE-7M3`, `ILCE-7RM2`, `ILCE-7RM3`, `ILCE-7RM4`, `ILCE-7SM2`, `ILCE-7SM3`, `ILCE-7C`, `ILCE-9`, `ILCE-9M2`, `ILCE-1`, `ILCE-6100/6300/6400/6500/6600` |
-| **`Tag9050d`** | `0x000A` (10) | `ILCE-7M4`, `ILCE-7RM5`, `ILCE-6700`, `ILCE-7CM2`, `ILCE-7CR` |
+| Layout | `ShutterCount` Offset | Auxiliary / Image Counter | Representative Bodies |
+| --- | --- | --- | --- |
+| **`Tag9050a`** | `0x0032` (50) | `0x004C` | `ILCE-7`, `ILCE-7M2`, `ILCE-7R`, `ILCE-7S`, `ILCE-6000`, `SLT-A99V` |
+| **`Tag9050b` / `c`** | `0x003A` (58) | `0x01A0` / `0x01AA` | `ILCE-7M3`, `ILCE-7RM2`, `ILCE-7RM3`, `ILCE-7RM4`, `ILCE-7SM2`, `ILCE-7SM3`, `ILCE-7C`, `ILCE-9`, `ILCE-9M2`, `ILCE-1`, `ILCE-6100/6300/6400/6500/6600` |
+| **`Tag9050d`** | `0x003A` (58) | `0x0050` | `ILCE-7M4`, `ILCE-7RM5`, `ILCE-6700`, `ILCE-7CM2`, `ILCE-7CR` |
 
 > Note: Global-shutter `ILCE-9M3` has no mechanical shutter and emits no mechanical shutter counter.
 > [Test Sony Alpha .ARW/.JPG online →](https://shutterverify.com/sony-shutter-count)

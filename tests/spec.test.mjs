@@ -191,7 +191,7 @@ test('Parses Sony .ARW Tag 0x9050 across Tag9050a, Tag9050b, and Tag9050d offset
   const cases = [
     { model: 'ILCE-7M2', offset: 0x0032, expected: 15230 },
     { model: 'ILCE-7M3', offset: 0x003a, expected: 87412 },
-    { model: 'ILCE-7M4', offset: 0x000a, expected: 9304 },
+    { model: 'ILCE-7M4', offset: 0x003a, expected: 16906 },
   ];
 
   for (const { model, offset, expected } of cases) {

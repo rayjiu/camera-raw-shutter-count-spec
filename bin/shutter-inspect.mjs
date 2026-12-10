@@ -50,7 +50,7 @@ export function decryptPentax005D(rawBytes, dateBytes, timeBytes) {
   const dateU32 =
     ((dateBytes[0] << 24) | (dateBytes[1] << 16) | (dateBytes[2] << 8) | dateBytes[3]) >>> 0;
   const timeU32 = ((timeBytes[0] << 24) | (timeBytes[1] << 16) | (timeBytes[2] << 8)) >>> 0;
-  return (rawU32 ^ dateU32 ^ timeU32) >>> 0;
+  return (~(rawU32 ^ dateU32 ^ timeU32)) >>> 0;
 }
 
 function readAscii(bytes, offset, length) {
@@ -213,7 +213,8 @@ export function inspectBuffer(input) {
   }
 
   const exifIfd = readIfdEntries(view, bytes, tiffBase, exifPtr, littleEndian);
-  const makerNote = exifIfd.get(0x927c);
+  // Ricoh GR & Pentax .DNG files store their MakerNote inside IFD0 DNGPrivateData (0xC634)
+  const makerNote = exifIfd.get(0x927c) || ifd0.get(0xc634);
   if (!makerNote) {
     const edited = EDITING_SOFTWARE_RE.test(software);
     return {
@@ -273,15 +274,28 @@ export function inspectBuffer(input) {
     }
   }
 
-  // 5. Pentax / Ricoh MakerNote ("PENTAX \0" or "AOC\0")
+  // 5. Pentax / Ricoh MakerNote ("PENTAX \0", "RICOH\0", or "AOC\0")
   const pentaxSig = readAscii(bytes, mnOff, 8);
+  const ricohSig = readAscii(bytes, mnOff, 6);
   const aocSig = readAscii(bytes, mnOff, 4);
-  if (pentaxSig === 'PENTAX' || aocSig === 'AOC') {
-    const isPentaxHdr = pentaxSig === 'PENTAX';
-    const endianPos = mnOff + (isPentaxHdr ? 8 : 4);
+  if (pentaxSig === 'PENTAX' || ricohSig === 'RICOH' || aocSig === 'AOC') {
+    let endianPos;
+    let subBase;
+    let subIfdOff;
+    if (pentaxSig === 'PENTAX') {
+      endianPos = mnOff + 8;
+      subBase = mnOff;
+      subIfdOff = 10;
+    } else if (ricohSig === 'RICOH') {
+      endianPos = mnOff + 6;
+      subBase = mnOff;
+      subIfdOff = 8;
+    } else {
+      endianPos = mnOff + 4;
+      subBase = tiffBase;
+      subIfdOff = mnOff + 6 - tiffBase;
+    }
     const subLE = bytes[endianPos] === 0x49 && bytes[endianPos + 1] === 0x49;
-    const subBase = isPentaxHdr ? mnOff : tiffBase;
-    const subIfdOff = isPentaxHdr ? 10 : mnOff + 6 - tiffBase;
     const mnIfd = readIfdEntries(view, bytes, subBase, subIfdOff, subLE);
     const e5d = mnIfd.get(0x005d);
     if (e5d && e5d.byteLen >= 4) {

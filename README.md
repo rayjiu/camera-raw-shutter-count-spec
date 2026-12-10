@@ -108,11 +108,13 @@ The Little-Endian `uint32` shutter counter sits at different byte offsets depend
 
 ### 4. Ricoh GR & Pentax (`.DNG` / `.PEF` / `.JPG`)
 
-- **MakerNote header**: `"PENTAX \0"` (8 bytes + 2-byte endianness; offsets relative to MakerNote start) or `"AOC\0"` (4 bytes + 2-byte endianness; offsets relative to outer TIFF header). Ricoh GR III / GR IIIx `.DNG` files share this Pentax MakerNote layout.
-- **Target tag**: **`0x005D`** (`ShutterCount`), 4-byte Big-Endian `uint32` XOR-obfuscated with two sibling MakerNote tags:
+- **MakerNote location & headers**:
+  - `.PEF` / `.JPG`: inside `ExifIFD` Tag `0x927C` (`"PENTAX \0"` + 2B endianness, IFD at `+10`, offsets relative to MakerNote start; or `"AOC\0"` + 2B endianness, IFD at `+6`, offsets relative to outer TIFF header).
+  - `.DNG` (Ricoh GR III / GR IIIx & Pentax DNG): stored inside `IFD0` Tag **`0xC634` (`DNGPrivateData`)** starting with `"RICOH\0"` (6 bytes) + 2B endianness (`II`/`MM`), IFD at `+8`, offsets relative to `DNGPrivateData` start.
+- **Target tag**: **`0x005D`** (`ShutterCount`), 4-byte Big-Endian `uint32` obfuscated via bitwise-NOT XOR with two sibling MakerNote tags:
   - Tag `0x0006` (`Date`): 4 bytes (`year_hi, year_lo, month, day`) as Big-Endian `uint32`
   - Tag `0x0007` (`Time`): 3 bytes (`hour, minute, second`) padded with trailing `0x00` as Big-Endian `uint32`
-  - Formula: `shutterCount = (raw005D ^ dateU32 ^ timeU32) >>> 0`
+  - Formula: `shutterCount = (~(raw005D ^ dateU32 ^ timeU32)) >>> 0`
 
 ---
 

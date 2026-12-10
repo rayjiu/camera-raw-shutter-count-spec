@@ -222,14 +222,14 @@ test('Parses Sony .ARW Tag 0x9050 across Tag9050a, Tag9050b, and Tag9050d offset
   }
 });
 
-test('Parses Pentax / Ricoh MakerNote Tag 0x005D with Date/Time XOR decryption', () => {
+test('Parses Pentax / Ricoh MakerNote Tag 0x005D with bitwise-NOT Date/Time XOR decryption', () => {
   const expectedCount = 6391;
   const dateBytes = new Uint8Array([0x07, 0xea, 0x0c, 0x0a]); // 2026-12-10
   const timeBytes = new Uint8Array([0x0e, 0x1e, 0x2d]); // 14:30:45
   const dateU32 =
     ((dateBytes[0] << 24) | (dateBytes[1] << 16) | (dateBytes[2] << 8) | dateBytes[3]) >>> 0;
   const timeU32 = ((timeBytes[0] << 24) | (timeBytes[1] << 16) | (timeBytes[2] << 8)) >>> 0;
-  const encU32 = (expectedCount ^ dateU32 ^ timeU32) >>> 0;
+  const encU32 = (~(expectedCount ^ dateU32 ^ timeU32)) >>> 0;
   const encBytes = Buffer.alloc(4);
   encBytes.writeUInt32BE(encU32, 0);
 
@@ -240,33 +240,57 @@ test('Parses Pentax / Ricoh MakerNote Tag 0x005D with Date/Time XOR decryption',
   mn.write('PENTAX \0', 0, 'ascii');
   mn.write('MM', 8, 'ascii');
   mn.writeUInt16BE(3, 10);
-  // Entry 0: 0x0006 Date (4 bytes inline)
   mn.writeUInt16BE(0x0006, 12);
   mn.writeUInt16BE(7, 14);
   mn.writeUInt32BE(4, 16);
   Buffer.from(dateBytes).copy(mn, 20);
-  // Entry 1: 0x0007 Time (3 bytes inline)
   mn.writeUInt16BE(0x0007, 24);
   mn.writeUInt16BE(7, 26);
   mn.writeUInt32BE(3, 28);
   Buffer.from(timeBytes).copy(mn, 32);
-  // Entry 2: 0x005D ShutterCount (4 bytes inline)
   mn.writeUInt16BE(0x005d, 36);
   mn.writeUInt16BE(7, 38);
   mn.writeUInt32BE(4, 40);
   encBytes.copy(mn, 44);
 
-  const { buffer: dng } = buildSyntheticTiff({
+  const { buffer: pef } = buildSyntheticTiff({
     make: 'RICOH IMAGING COMPANY, LTD.',
-    model: 'RICOH GR IIIx',
+    model: 'PENTAX K-3 Mark III',
     makerNoteBytes: mn,
   });
 
-  const res = inspectBuffer(dng);
+  const res = inspectBuffer(pef);
   assert.equal(res.status, 'ok');
-  assert.equal(res.brand, 'Ricoh');
   assert.equal(res.tag, '0x005D');
   assert.equal(res.shutterCount, expectedCount);
+
+  // Also test Ricoh GR III .DNG ("RICOH\0" + "II" + LE IFD at +8)
+  const ricohMn = Buffer.alloc(64);
+  ricohMn.write('RICOH\0', 0, 'ascii');
+  ricohMn.write('II', 6, 'ascii');
+  ricohMn.writeUInt16LE(3, 8);
+  ricohMn.writeUInt16LE(0x0006, 10);
+  ricohMn.writeUInt16LE(7, 12);
+  ricohMn.writeUInt32LE(4, 14);
+  Buffer.from(dateBytes).copy(ricohMn, 18);
+  ricohMn.writeUInt16LE(0x0007, 22);
+  ricohMn.writeUInt16LE(7, 24);
+  ricohMn.writeUInt32LE(3, 26);
+  Buffer.from(timeBytes).copy(ricohMn, 30);
+  ricohMn.writeUInt16LE(0x005d, 34);
+  ricohMn.writeUInt16LE(7, 36);
+  ricohMn.writeUInt32LE(4, 38);
+  encBytes.copy(ricohMn, 42);
+
+  const { buffer: gr3 } = buildSyntheticTiff({
+    make: 'RICOH IMAGING COMPANY, LTD.',
+    model: 'RICOH GR III',
+    makerNoteBytes: ricohMn,
+  });
+  const gr3Res = inspectBuffer(gr3);
+  assert.equal(gr3Res.status, 'ok');
+  assert.equal(gr3Res.brand, 'Ricoh');
+  assert.equal(gr3Res.shutterCount, expectedCount);
 });
 
 test('Detects Canon .CR3, Canon .CR2, and Lightroom-stripped MakerNotes', () => {
